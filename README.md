@@ -1,120 +1,153 @@
-# Individual project: server phonebook
+# Individual project: Server Phonebook
 
-## Description
+## Description:
 
-This project is the server part of the system for storing, organizing and managing telephone numbers. The server provides an API that allows you to work effectively with the contact library, support user authorization, data synchronization, search, and also provides the ability to store metadata about contacts, filter and process requests. The server processes requests from front-end clients, processes them, and responds with the appropriate data.
+**Server Phonebook** is the back-end server for a contact management system. It provides a secure `RESTful API` for storing, organizing, and filtering personal and business contacts, handling user registration and login, integrating `Google OAuth 2.0`, recovering passwords via email (`SMTP` + `Handlebars`), and managing contact and user photos via `Cloudinary`.
 
-## Features
+## Features:
 
-1. **Authorization and authentication:**
+1. **Authentication, Google OAuth & Password Recovery:**
+   - User registration and login with `bcrypt` password hashing and dual-token `MongoDB` sessions (`15-minute` access token + `30-day` refresh token in `httpOnly`, `Secure`, `SameSite=None` cookies).
+   - Quick sign-up and login via `Google OAuth 2.0` (`google-auth-library`).
+   - Password recovery via time-limited `JWT` reset tokens (`5 minutes`) delivered in compiled `Handlebars` email templates (`Nodemailer` + `SMTP`).
+   - Endpoints:
+     - `POST /auth/register` — register a new user account.
+     - `POST /auth/login` — authenticate user and start a session.
+     - `POST /auth/refresh` — refresh expired access tokens via `refreshToken` cookies.
+     - `POST /auth/logout` — terminate active session and clear cookies.
+     - `GET /auth/get-oauth-url` — generate `Google OAuth 2.0` authorization URL.
+     - `POST /auth/confirm-oauth` — authenticate or register user with a `Google` authorization code.
+     - `POST /auth/send-reset-email` — send password reset link to user email.
+     - `POST /auth/reset-pwd` — set a new password using a valid `JWT` reset token.
 
-   - Secure password change through tokens (`JWT`) for increased protection of personal libraries.
-   - Quick authorization and login through `google` accounts.
+2. **Contact Storage, Categorization & Filtering:**
+   - Persistent storage of user-scoped contacts with `name`, `phoneNumber` (`+380XXXXXXXXX` validation), `email`, `contactType` (`work`, `home`, `personal`), `isFavourite` flag, and `photo`.
+   - Filtering contacts by favorite status (`GET /contacts?isFavourite=true|false`).
+   - Endpoints (protected by `authenticate` and `isValidId` middlewares):
+     - `GET /contacts` — retrieve user's contact list with optional favorite filtering.
+     - `POST /contacts` — create a new contact with optional photo upload (`Multer`).
+     - `PATCH /contacts/:contactId` — update contact details or photo.
+     - `DELETE /contacts/:contactId` — delete a contact.
 
-2. **Contact Storage and Management:**
+3. **User Profile & Direct Email Messaging:**
+   - Update user profile fields (`name`, `email`, `password`) and upload a profile photo (`Multer` + `Cloudinary` or local `/uploads`).
+   - Send formatted HTML emails (`Handlebars` + `Nodemailer`) directly from the application.
+   - Endpoints (protected by `authenticate` middleware):
+     - `PATCH /user/:userId` — update user profile data and avatar.
+     - `POST /user/send-message` — send an email message using a Handlebars template.
 
-   - Contacts are stored in a database with data such as name, number, contact type, mail, and metadata.
+4. **Validation, Logging & Security:**
+   - Strict request body validation using `Joi` schemas (`auth`, `contacts`, `user`).
+   - HTTP request logging with `pino-http` (`pino-pretty`) and centralized error handling (`http-errors`).
 
-3. **Filtering:**
+## Architecture:
 
-   - Filter by favorite contacts.
+1. **Database (`MongoDB` & `Mongoose`):**
+   - `users` — user profiles (`name`, `email`, hashed `password`, `photo`, timestamps).
+   - `contacts` — contact entries (`name`, `phoneNumber`, `email`, `isFavourite`, `contactType`, `userId`, `photo`, timestamps).
+   - `sessions` — active authentication sessions (`userId`, `accessToken`, `refreshToken`, expiration timestamps).
 
-4. **API for frontend interaction:**
+2. **Cloud & Local Media Storage:**
+   - `Cloudinary` integration for cloud image hosting (`ENABLE_CLOUDINARY=true`) with automatic fallback to local static file storage (`/uploads`).
 
-   - Roouts for performing basic operations such as: registration, authorization, update, end of session, sending mail, new password.
+3. **Layered Project Structure:**
+   - `routers/` — Express route definitions (`/auth`, `/contacts`, `/user`).
+   - `controllers/` — HTTP request handling, file extraction, and JSON responses.
+   - `services/` — database operations, email templating, and OAuth token verification.
+   - `middlewares/` — session authentication, `ObjectId` validation, `Joi` body validation, `Multer` uploads, and error handlers.
+   - `templates/` — `Handlebars` HTML email templates (`reset-password-email.html`, `message.html`).
 
-     - `POST /auth/register` — registering a new user.
-     - `POST /auth/login` — user authorization.
-     - `POST /auth/logout` — log out of your account.
-     - `POST /auth/refresh` — session update.
-     - `POST /auth/send-reset-email` — sending mail for password reset.
-     - `POST /auth/reset-pwd` — sending a new password.
+## Getting Started:
 
-   - Roouts for performing basic operations with contacts such as: giving a contact, receiving a contact list and a filtered list, updating contact data, deleting a contact.
+### Environment Variables (`.env`)
 
-     - `POST /contacts` — adding a new contact.
-     - `GET /contacts` — getting contact list and filtered list.
-     - `PATСH /contacts/:id` — update contact data.
-     - `DELETE /contacts/:id` — deleting a contact.
+Create a `.env` file in the root directory:
 
-   - Roouts to perform basic user operations, such as updating user data, sending messages to mail.
+```env
+PORT=3000
+APP_DOMAIN=http://localhost:5173
+BECKEND_DOMAIN=http://localhost:3000
 
-     - `POST /user/:id` — updating user data.
-     - `POST /user/send-message` — sending a message to mail.
+MONGODB_USER=your_mongodb_user
+MONGODB_PASSWORD=your_mongodb_password
+MONGODB_URL=your_cluster.mongodb.net
+MONGODB_DB=phonebook
 
-5. **Safety:**
+JWT_SECRET=your_jwt_secret
 
-   - Using `HTTPS` for Secure Connections.
-   - Encrypting user passwords using algorithms such as `bcrypt`.
-   - Password recovery via `JWT` token, which increases the security of data.
+SMTP_HOST=https://example.com
+SMTP_PORT=587
+SMTP_USER=your_smtp_user
+SMTP_PASSWORD=your_smtp_password
+SMTP_FROM=noreply@example.com
 
-## Architecture
+GOOGLE_AUTH_CLIENT_ID=your_google_client_id
+GOOGLE_AUTH_CLIENT_SECRET=your_google_client_secret
 
-1. **Database:**
+ENABLE_CLOUDINARY=true
+CLOUD_NAME=your_cloudinary_name
+API_KEY=your_cloudinary_api_key
+API_SECRET=your_cloudinary_api_secret
+```
 
-   - `MongoDB`
-   - Collections to store:
-     - `users`: user data.
-     - `contacts`: contact data.
-     - `sessions`: data sessions.
+### Installation & Running
 
-2. **Storage in the cloud:**
+```bash
+# Install dependencies
+npm install
 
-   - Storing photos of users and contacts using cloud storage `сloudinary`.
+# Run in development mode (with Nodemon)
+npm run dev
 
-3. **Middleware:**
+# Run in production mode
+npm start
+```
 
-   - Using middleware for user authentication, input validation, and error handling.
+## Stages of development:
 
-4. **Technologies and tools:**
-   - `Node.js`: The server side runs on `Node.js`, which allows you to handle asynchronous requests and provides high performance.
-   - `Express.js`: Bridge for creating `RESTful API`, provides simple and convenient methods for routing requests.
-   - `JWT (JSON Web Tokens)`: for password recovery.
-   - `Mongoose (для MongoDB)` to work with the database.
+1. **API & Schema Design:**
+   - Designed `Mongoose` schemas (`users`, `contacts`, `sessions`) and RESTful endpoints.
+   - Built middleware for session authentication, `ObjectId` checks, `Joi` validation, and error handling.
 
-## Stages of development
+2. **Functionality & Integrations:**
+   - Implemented contact CRUD operations, favorite filtering, `Google OAuth 2.0`, `SMTP` email delivery with `Handlebars` templates, and `Cloudinary` photo uploads.
 
-1. **API Design:**
+3. **Testing & Deployment:**
+   - Tested all endpoints via `Postman` and deployed the server on `Render`.
 
-   - Develop schemas for the database.
-   - Description of required API endpoints and their parameters.
-   - Middleware development for authentication and error handling.
+## Advantages of the server side:
 
-2. **Development of functionality:**
-   - Implementation of operations for contacts, users.
-   - Creating mechanisms for loading and storing user and contact photos.
+- **Scalability:** Efficiently handles large contact libraries and concurrent user sessions.
+- **Security:** Combines `bcrypt` password hashing, `httpOnly` cookie sessions, short-lived `JWT` password reset tokens, and `Google OAuth 2.0`.
+- **Clean Architecture:** Modular separation of routes, controllers, services, validation schemas, and email templates.
+- **Flexible Media Hosting:** Seamless switching between `Cloudinary` cloud storage and local uploads.
 
-## Advantages of the server side
-
-- **Scalability:** The server can handle large volumes of contacts and support thousands of simultaneous users.
-- **Convenience:** API makes it easy to integrate the server with various front-end interfaces, mobile applications or other services.
-- **Safety:** The use of modern encryption and data protection methods guarantees the security of both contacts and user data.
-
-## Technologies used
+## Technologies used:
 
 1. **Programming languages:**
-   - `JavaScript`
+   - `JavaScript (ES6+ Modules)`
 
 2. **Frameworks and Libraries:**
    - `Node.js`
    - `Express.js`
-   - `JWT`
    - `Mongoose`
-   - `bcrypt`
+   - `Joi` (schema validation)
+   - `Multer` (file uploads)
+   - `jsonwebtoken` & `bcrypt`
+   - `google-auth-library` (`OAuth 2.0`)
+   - `Nodemailer` & `Handlebars` (HTML emails)
+   - `cookie-parser`, `cors`, `dotenv`, `http-errors`, `pino-http`
 
-3. **Database:**
+3. **Database & Cloud Storage:**
    - `MongoDB`
-  
-4. **Safety:**
-   - `OAuth 2.0`
-   - `JWT`
-   - `HTTPS`
-   - `bcrypt`
-     
-5. **Other technologies:**
-   - `Git`
    - `Cloudinary`
-  
+
+4. **Development & Deployment:**
+   - `Nodemon` & `ESLint`
+   - `Postman`
+   - `Git` & `GitHub`
+   - `Render`
+
 ---
 
-The project is developing a server for managing contacts through the API, with support for authorization through `JWT` and `Google`. It provides contact storage in `MongoDB`, filtering, data updates and password recovery. For security, `HTTPS`, `bcrypt` and cloud storage of photos via `Cloudinary` are used. The project is focused on scalability, ease of integration and a high level of data protection.
+**Server Phonebook** provides a reliable, secure, and well-structured `RESTful API` for managing personal and business contacts, supporting `Google OAuth 2.0` login, `JWT` password recovery, favorite filtering, email notifications, and cloud photo storage via `Cloudinary`.
