@@ -2,14 +2,14 @@
 
 ## Description:
 
-**Server Phonebook** is the back-end server for a contact management system. It provides a secure `RESTful API` for storing, organizing, and filtering personal and business contacts, handling user registration and login, integrating `Google OAuth 2.0`, recovering passwords via email (`SMTP` + `Handlebars`), and managing contact and user photos via `Cloudinary`.
+**Server Phonebook** is the back-end server for a contact management system. It provides a secure `RESTful API` for storing, organizing, and filtering personal and business contacts, handling user registration and login, integrating `Google OAuth 2.0`, recovering passwords via email (`Brevo API` + `Handlebars`), and managing contact and user photos via `Cloudinary`.
 
 ## Features:
 
 1. **Authentication, Google OAuth & Password Recovery:**
    - User registration and login with `bcrypt` password hashing and dual-token `MongoDB` sessions (`15-minute` access token + `30-day` refresh token in `httpOnly`, `Secure`, `SameSite=None` cookies).
    - Quick sign-up and login via `Google OAuth 2.0` (`google-auth-library`).
-   - Password recovery via time-limited `JWT` reset tokens (`5 minutes`) delivered in compiled `Handlebars` email templates (`Nodemailer` + `SMTP`).
+   - Password recovery via time-limited `JWT` reset tokens (`5 minutes`) delivered in compiled `Handlebars` email templates (`Brevo API`).
    - Endpoints:
      - `POST /auth/register` — register a new user account.
      - `POST /auth/login` — authenticate user and start a session.
@@ -31,7 +31,7 @@
 
 3. **User Profile & Direct Email Messaging:**
    - Update user profile fields (`name`, `email`, `password`) and upload a profile photo (`Multer` + `Cloudinary` or local `/uploads`).
-   - Send formatted HTML emails (`Handlebars` + `Nodemailer`) directly from the application.
+   - Send formatted HTML emails (`Handlebars` + `Brevo API`) directly from the application.
    - Endpoints (protected by `authenticate` middleware):
      - `PATCH /user/:userId` — update user profile data and avatar.
      - `POST /user/send-message` — send an email message using a Handlebars template.
@@ -75,10 +75,8 @@ MONGODB_DB=phonebook
 
 JWT_SECRET=your_jwt_secret
 
-SMTP_HOST=https://example.com
-SMTP_PORT=587
-SMTP_USER=your_smtp_user
-SMTP_PASSWORD=your_smtp_password
+BREVO_API_KEY=your_brevo_api_key
+
 SMTP_FROM=noreply@example.com
 
 GOOGLE_AUTH_CLIENT_ID=your_google_client_id
@@ -110,7 +108,7 @@ npm start
    - Built middleware for session authentication, `ObjectId` checks, `Joi` validation, and error handling.
 
 2. **Functionality & Integrations:**
-   - Implemented contact CRUD operations, favorite filtering, `Google OAuth 2.0`, `SMTP` email delivery with `Handlebars` templates, and `Cloudinary` photo uploads.
+   - Implemented contact CRUD operations, favorite filtering, `Google OAuth 2.0`, transactional email delivery via `Brevo API` with Handlebars templates, and `Cloudinary` photo uploads.
 
 3. **Testing & Deployment:**
    - Tested all endpoints via `Postman` and deployed the server on `Render`.
@@ -135,7 +133,7 @@ npm start
    - `Multer` (file uploads)
    - `jsonwebtoken` & `bcrypt`
    - `google-auth-library` (`OAuth 2.0`)
-   - `Nodemailer` & `Handlebars` (HTML emails)
+   - `Brevo API` & `Handlebars` (HTML emails)
    - `cookie-parser`, `cors`, `dotenv`, `http-errors`, `pino-http`
 
 3. **Database & Cloud Storage:**
