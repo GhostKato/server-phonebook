@@ -2,7 +2,14 @@ import bcrypt from 'bcrypt';
 import { randomBytes } from 'crypto';
 import { UsersCollection } from '../db/models/user.js';
 import createHttpError from 'http-errors';
-import { FIFTEEN_MINUTES, THIRTY_DAYS, SMTP_ENV_VARS, APP_DOMAIN, JWT_SECRET, BASE_URL_USER_PHOTO } from '../constants/index.js';
+import {
+  FIFTEEN_MINUTES,
+  THIRTY_DAYS,
+  BREVO_ENV_VARS,
+  APP_DOMAIN,
+  JWT_SECRET,
+  TEMPLATES_PATH,
+} from '../constants/index.js';
 import { SessionsCollection } from '../db/models/session.js';
 import { env } from '../utils/env.js';
 import jwt from 'jsonwebtoken';
@@ -10,9 +17,10 @@ import { sendLetter } from '../utils/sendLetter.js';
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import handlebars from 'handlebars';
-import { TEMPLATES_PATH } from '../constants/index.js';
-import { getFullNameFromGoogleTokenPayload, validateCode } from '../utils/googleOAuth2.js';
-
+import {
+  getFullNameFromGoogleTokenPayload,
+  validateCode,
+} from '../utils/googleOAuth2.js';
 
 const createSession = () => {
   const accessToken = randomBytes(30).toString('base64');
@@ -25,7 +33,6 @@ const createSession = () => {
   };
 };
 
-
 export const registerUser = async (payload) => {
   const existingUser = await UsersCollection.findOne({ email: payload.email });
   if (existingUser) throw createHttpError(409, 'Email in use');
@@ -37,7 +44,6 @@ export const registerUser = async (payload) => {
   });
 };
 
-
 export const loginUser = async ({ email, password }) => {
   const user = await UsersCollection.findOne({ email });
   if (!user) throw createHttpError(404, 'User not found');
@@ -47,13 +53,12 @@ export const loginUser = async ({ email, password }) => {
 
   await SessionsCollection.deleteMany({ userId: user._id });
 
-   const newSession = createSession();
+  const newSession = createSession();
   return SessionsCollection.create({
     userId: user._id,
     ...newSession,
   });
 };
-
 
 export const refreshUsersSession = async ({ sessionId, refreshToken }) => {
   const session = await SessionsCollection.findOne({
@@ -76,11 +81,9 @@ export const refreshUsersSession = async ({ sessionId, refreshToken }) => {
   });
 };
 
-
 export const logoutUser = async (sessionId) => {
   await SessionsCollection.deleteOne({ _id: sessionId });
 };
-
 
 export const requestResetToken = async (email) => {
   const user = await UsersCollection.findOne({ email });
@@ -111,7 +114,7 @@ export const requestResetToken = async (email) => {
   });
   try {
     await sendLetter({
-      from: env(SMTP_ENV_VARS.SMTP_FROM),
+      from: env(BREVO_ENV_VARS.SMTP_FROM),
       to: email,
       subject: 'Reset your password',
       html,
@@ -123,7 +126,6 @@ export const requestResetToken = async (email) => {
     );
   }
 };
-
 
 export const resetPassword = async (payload) => {
   let entries;
@@ -148,7 +150,6 @@ export const resetPassword = async (payload) => {
   );
 };
 
-
 export const loginOrSignupWithGoogle = async (code) => {
   const loginTicket = await validateCode(code);
   const payload = loginTicket.getPayload();
@@ -172,4 +173,3 @@ export const loginOrSignupWithGoogle = async (code) => {
     user,
   };
 };
-

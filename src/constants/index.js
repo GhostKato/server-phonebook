@@ -9,12 +9,9 @@ export const MONGO_DB_ENV_VARS = {
   MONGODB_DB: 'MONGODB_DB',
 };
 
-export const SMTP_ENV_VARS = {
-SMTP_HOST: 'SMTP_HOST',
-SMTP_PORT: 'SMTP_PORT',
-SMTP_USER: 'SMTP_USER',
-SMTP_PASSWORD: 'SMTP_PASSWORD',
-SMTP_FROM: 'SMTP_FROM',
+export const BREVO_ENV_VARS = {
+  BREVO_API_KEY: 'BREVO_API_KEY',
+  SMTP_FROM: 'SMTP_FROM',
 };
 
 export const CLOUDINARY_ENV_VARS = {
@@ -39,15 +36,7 @@ export const UPLOAD_PATH = path.join(process.cwd(), 'uploads');
 
 export const SWAGGER_PATH = path.join(process.cwd(), 'docs', 'swagger.json');
 
-export const BASE_URL_CONTACT_PHOTO = 'https://res.cloudinary.com/dgujs920w/image/upload/v1733567233/kl1ou88vgebwnsblfgwf.jpg';
-export const BASE_URL_USER_PHOTO = 'https://res.cloudinary.com/dgujs920w/image/upload/v1733567233/kl1ou88vgebwnsblfgwf.jpg';
-
-
-
-
-
-
-
-
-
-
+export const BASE_URL_CONTACT_PHOTO =
+  'https://res.cloudinary.com/dgujs920w/image/upload/v1733567233/kl1ou88vgebwnsblfgwf.jpg';
+export const BASE_URL_USER_PHOTO =
+  'https://res.cloudinary.com/dgujs920w/image/upload/v1733567233/kl1ou88vgebwnsblfgwf.jpg';
