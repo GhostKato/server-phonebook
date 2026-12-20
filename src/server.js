@@ -3,19 +3,26 @@ import cookieParser from 'cookie-parser';
 import pino from 'pino-http';
 import cors from 'cors';
 import { env } from './utils/env.js';
-import { PORT_ENV_VAR } from './constants/index.js';
+import { PORT_ENV_VAR, APP_DOMAIN, UPLOAD_PATH } from './constants/index.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 import { notFoundHandler } from './middlewares/notFoundHandler.js';
 import router from './routers/index.js';
-import { UPLOAD_PATH } from './constants/index.js';
 
 export const setupServer = () => {
   const app = express();
+
+  const allowedOrigins = env(APP_DOMAIN)
+    .split(',')
+    .map((url) => url.trim())
+    .filter(Boolean);
+
   app.use(express.json());
-  app.use(cors({
-    origin: 'https://phonebook-seven-mu.vercel.app',
-  credentials: true,
-}));
+  app.use(
+    cors({
+      origin: allowedOrigins,
+      credentials: true,
+    }),
+  );
   app.use(cookieParser());
   app.use(
     pino({

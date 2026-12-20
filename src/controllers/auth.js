@@ -1,10 +1,16 @@
 import createHttpError from 'http-errors';
-import { registerUser, refreshUsersSession, logoutUser, requestResetToken, resetPassword, loginOrSignupWithGoogle } from '../services/auth.js';
-import { loginUser } from '../services/auth.js';
-import { THIRTY_DAYS } from '../constants/index.js';
+import {
+  registerUser,
+  refreshUsersSession,
+  logoutUser,
+  requestResetToken,
+  resetPassword,
+  loginOrSignupWithGoogle,
+  loginUser,
+} from '../services/auth.js';
+import { THIRTY_DAYS, BASE_URL_USER_PHOTO } from '../constants/index.js';
 import { generateAuthUrl } from '../utils/googleOAuth2.js';
 import { UsersCollection } from '../db/models/user.js';
-import { BASE_URL_USER_PHOTO } from '../constants/index.js';
 
 const setupSession = (res, session) => {
   res.cookie('refreshToken', session.refreshToken, {
@@ -20,7 +26,6 @@ const setupSession = (res, session) => {
     sameSite: 'None',
   });
 };
-
 
 export const registerUserController = async (req, res) => {
   const { name, email, password } = req.body;
@@ -42,7 +47,6 @@ export const registerUserController = async (req, res) => {
   });
 };
 
-
 export const loginUserController = async (req, res) => {
   const { email, password } = req.body;
 
@@ -51,7 +55,11 @@ export const loginUserController = async (req, res) => {
   }
 
   const session = await loginUser({ email, password });
-  const user = await UsersCollection.findOne(session.userId);
+  const user = await UsersCollection.findById(session.userId);
+
+  if (!user) {
+    throw createHttpError(404, 'User not found');
+  }
 
   setupSession(res, session);
 
@@ -65,11 +73,10 @@ export const loginUserController = async (req, res) => {
         name: user.name,
         email: user.email,
         photo: user.photo,
-           },
+      },
     },
   });
 };
-
 
 export const refreshUserSessionController = async (req, res) => {
   const session = await refreshUsersSession({
@@ -77,7 +84,7 @@ export const refreshUserSessionController = async (req, res) => {
     refreshToken: req.cookies.refreshToken,
   });
 
-  const user = await UsersCollection.findOne({ _id: session.userId });
+  const user = await UsersCollection.findById(session.userId);
 
   if (!user) {
     throw createHttpError(404, 'User not found');
@@ -100,18 +107,24 @@ export const refreshUserSessionController = async (req, res) => {
   });
 };
 
-
 export const logoutUserController = async (req, res) => {
   if (req.cookies.sessionId) {
     await logoutUser(req.cookies.sessionId);
   }
 
-  res.clearCookie('sessionId');
-  res.clearCookie('refreshToken');
+  res.clearCookie('sessionId', {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'None',
+  });
+  res.clearCookie('refreshToken', {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'None',
+  });
 
   res.status(204).send();
 };
-
 
 export const resetEmailController = async (req, res) => {
   await requestResetToken(req.body.email);
@@ -123,7 +136,6 @@ export const resetEmailController = async (req, res) => {
   });
 };
 
-
 export const resetPasswordController = async (req, res) => {
   await resetPassword(req.body);
 
@@ -133,7 +145,6 @@ export const resetPasswordController = async (req, res) => {
     data: {},
   });
 };
-
 
 export const getGoogleOAuthUrlController = async (req, res) => {
   const url = generateAuthUrl();
@@ -145,7 +156,6 @@ export const getGoogleOAuthUrlController = async (req, res) => {
     },
   });
 };
-
 
 export const loginWithGoogleController = async (req, res) => {
   try {
@@ -177,4 +187,3 @@ export const loginWithGoogleController = async (req, res) => {
     });
   }
 };
-

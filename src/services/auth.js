@@ -108,9 +108,10 @@ export const requestResetToken = async (email) => {
     await fs.readFile(resetPasswordTemplatePath)
   ).toString();
   const template = handlebars.compile(templateSource);
+  const primaryDomain = env(APP_DOMAIN).split(',')[0].trim();
   const html = template({
     name: user.name,
-    link: `${env(APP_DOMAIN)}/reset-password?token=${resetToken}`,
+    link: `${primaryDomain}/reset-password?token=${resetToken}`,
   });
   try {
     await sendLetter({
