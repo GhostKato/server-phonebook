@@ -5,9 +5,12 @@ import { saveImage } from '../utils/saveImage.js';
 import { BASE_URL_USER_PHOTO } from '../constants/index.js';
 
 export const updateUserController = async (req, res, next) => {
-
   try {
     const { userId } = req.params;
+
+    if (req.user._id.toString() !== userId) {
+      throw createHttpError(403, 'Forbidden');
+    }
 
     const user = await UsersCollection.findOne({ _id: userId });
     if (!user) {
@@ -21,7 +24,6 @@ export const updateUserController = async (req, res, next) => {
     if (newPhoto) {
       photoUrl = await saveImage(newPhoto);
     } else {
-
       photoUrl = req.body.photo || user.photo || BASE_URL_USER_PHOTO;
     }
 
@@ -43,13 +45,14 @@ export const updateUserController = async (req, res, next) => {
     });
   } catch (error) {
     console.error('Error updating user:', error);
+    if (error.status) {
+      return next(error);
+    }
     next(createHttpError(500, 'An error occurred while updating the user.'));
   }
 };
 
-
 export const sendMessageController = async (req, res) => {
-
   const { name, email, message } = req.body;
 
   await sendMessage({ name, email, message });

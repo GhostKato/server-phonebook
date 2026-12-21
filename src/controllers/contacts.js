@@ -11,10 +11,9 @@ import { BASE_URL_CONTACT_PHOTO } from '../constants/index.js';
 import { ContactsCollection } from '../db/models/contact.js';
 
 export const getContactsController = async (req, res) => {
+  const filter = parseFilterParams(req.query);
 
-   const filter = parseFilterParams(req.query);
-
-  const contacts = await getAllContacts({filter, userId: req.user._id});
+  const contacts = await getAllContacts({ filter, userId: req.user._id });
 
   res.status(200).json({
     status: 200,
@@ -30,10 +29,10 @@ export const createContactController = async (req, res) => {
   let photoUrl;
 
   if (photo) {
-      photoUrl = await saveImage(photo);
+    photoUrl = await saveImage(photo);
   } else {
-       photoUrl = req.body.photo || BASE_URL_CONTACT_PHOTO;
-}
+    photoUrl = req.body.photo || BASE_URL_CONTACT_PHOTO;
+  }
 
   if (!name || !phoneNumber || !contactType) {
     throw createHttpError(
@@ -49,7 +48,7 @@ export const createContactController = async (req, res) => {
     isFavourite,
     contactType,
     userId: req.user._id,
-     photo: photoUrl,
+    photo: photoUrl,
   });
 
   res.status(201).json({
@@ -63,7 +62,10 @@ export const updateContactController = async (req, res, next) => {
   try {
     const { contactId } = req.params;
 
-    const contact = await ContactsCollection.findOne({ _id: contactId });
+    const contact = await ContactsCollection.findOne({
+      _id: contactId,
+      userId: req.user._id,
+    });
     if (!contact) {
       console.log(`Contact with ID ${contactId} not found.`);
       throw createHttpError(404, 'Contact not found');
@@ -75,11 +77,9 @@ export const updateContactController = async (req, res, next) => {
     let photoUrl;
 
     if (newPhoto) {
-
       photoUrl = await saveImage(newPhoto);
     } else {
       photoUrl = req.body.photo || oldPhotoUrl || BASE_URL_CONTACT_PHOTO;
-
     }
 
     const updatedContact = await updateContact(contactId, req.user._id, {
@@ -99,6 +99,9 @@ export const updateContactController = async (req, res, next) => {
     });
   } catch (error) {
     console.error('Error updating contact:', error);
+    if (error.status) {
+      return next(error);
+    }
     next(createHttpError(500, 'An error occurred while updating the contact.'));
   }
 };
@@ -114,5 +117,3 @@ export const deleteContactController = async (req, res, next) => {
 
   res.status(204).send();
 };
-
-

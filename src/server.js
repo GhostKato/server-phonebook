@@ -16,6 +16,8 @@ export const setupServer = () => {
     .map((url) => url.trim())
     .filter(Boolean);
 
+  const isProduction = process.env.NODE_ENV === 'production';
+
   app.use(express.json());
   app.use(
     cors({
@@ -25,11 +27,15 @@ export const setupServer = () => {
   );
   app.use(cookieParser());
   app.use(
-    pino({
-      transport: {
-        target: 'pino-pretty',
-      },
-    }),
+    pino(
+      isProduction
+        ? {}
+        : {
+            transport: {
+              target: 'pino-pretty',
+            },
+          },
+    ),
   );
   app.use(router);
   app.use('/uploads', express.static(UPLOAD_PATH));
